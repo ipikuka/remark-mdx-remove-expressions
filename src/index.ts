@@ -84,6 +84,17 @@ const RemarkMdxRemoveExpressions: Plugin<[MdxRemoveExpressionsOptions?], Root> =
     "GeneratorFunction",
     "FunctionConstructor",
     "require",
+    "getPrototypeOf",
+    "setPrototypeOf",
+    "getOwnPropertyDescriptor",
+    "getOwnPropertyDescriptors",
+    "getOwnPropertyNames",
+    "defineProperty",
+    "defineProperties",
+    "__lookupGetter__",
+    "__lookupSetter__",
+    "__defineGetter__",
+    "__defineSetter__",
   ];
 
   function isDangerousEstree(program: Program): boolean {
@@ -96,6 +107,17 @@ const RemarkMdxRemoveExpressions: Plugin<[MdxRemoveExpressionsOptions?], Root> =
         "type" in value &&
         typeof (value as { type?: unknown }).type === "string"
       );
+    }
+
+    // the value of a name that is known without running the code: "x" or `x`
+    function staticName(node: EstreeNode): string | undefined {
+      if (node.type === "Literal") return String(node.value);
+
+      if (node.type === "TemplateLiteral" && node.expressions.length === 0) {
+        return String(node.quasis[0].value.cooked);
+      }
+
+      return undefined;
     }
 
     function walk(node: unknown, parent: EstreeNode | null): boolean {
@@ -198,6 +220,20 @@ const RemarkMdxRemoveExpressions: Plugin<[MdxRemoveExpressionsOptions?], Root> =
           return true;
         }
 
+        // obj[`constructor`]
+        if (
+          prop.type === "TemplateLiteral" &&
+          BLOCKED_PROPERTIES.includes(String(staticName(prop)))
+        ) {
+          return true;
+        }
+
+        // computed access with a name that is not known, it may be a blocked one:
+        // obj["constr" + "uctor"], obj["con".concat("structor")], obj[key]
+        if (node.computed && staticName(prop) === undefined) {
+          return true;
+        }
+
         // computed access on blocked global
         if (
           node.computed &&
@@ -218,6 +254,33 @@ const RemarkMdxRemoveExpressions: Plugin<[MdxRemoveExpressionsOptions?], Root> =
       // -------------------------------------------------
       if (node.type === "ImportExpression") {
         return true;
+      }
+
+      // -------------------------------------------------
+      // 8️⃣ Destructuring a blocked property
+      // such as ({ constructor }) => constructor
+      // -------------------------------------------------
+      if (node.type === "Property" && parent?.type === "ObjectPattern") {
+        const key = node.key;
+
+        // ({ constructor }), ({ constructor: f })
+        if (
+          key.type === "Identifier" &&
+          !node.computed &&
+          BLOCKED_PROPERTIES.includes(key.name)
+        ) {
+          return true;
+        }
+
+        // ({ "constructor": f }), ({ [`constructor`]: f })
+        if (BLOCKED_PROPERTIES.includes(String(staticName(key)))) {
+          return true;
+        }
+
+        // ({ ["constr" + "uctor"]: f }), ({ [key]: f })
+        if (node.computed && staticName(key) === undefined) {
+          return true;
+        }
       }
 
       // -------------------------------------------------

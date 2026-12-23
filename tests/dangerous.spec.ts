@@ -69,6 +69,23 @@ const source = dedent`
   {globalThis["eval"]()}
   {process[method]()}
 
+  ## Computed name escape
+  {[]["constr" + "uctor"]["constr" + "uctor"]("alert(1)")()}
+  {[][\`constructor\`][\`constructor\`]("alert(1)")()}
+  {(() => {})["con".concat("structor")]("alert(1)")()}
+  {items[key]}
+
+  ## Destructuring escape
+  {(({ constructor }) => constructor)([])}
+  {(({ constructor: f }) => f)([])}
+  {(({ "constructor": f }) => f)([])}
+  {(({ ["constr" + "uctor"]: f }) => f)([])}
+
+  ## Reflection escape
+  {Object.getOwnPropertyDescriptor(Object.getPrototypeOf([]), "constructor")}
+  {Object.getOwnPropertyNames(Object.getPrototypeOf([]))}
+  {({}).__lookupGetter__("x")}
+
   ---
 
   # Safe expressions
@@ -97,6 +114,15 @@ const source = dedent`
   {user.name}
   {items.length}
   {obj.process}
+
+  ## Safe computed access
+  {items[0]}
+  {user["name"]}
+  {user[\`name\`]}
+
+  ## Safe destructuring
+  {(({ a, b }) => a + b)(props)}
+  {(({ title: t }) => t)(props)}
 
   ## Safe Math usage
   {Math.max(1, 2)}
@@ -185,6 +211,12 @@ describe("remark-mdx-remove-expressions", () => {
 
       ## Computed call on blocked global
 
+      ## Computed name escape
+
+      ## Destructuring escape
+
+      ## Reflection escape
+
       ***
 
       # Safe expressions
@@ -194,6 +226,10 @@ describe("remark-mdx-remove-expressions", () => {
       ## Arithmetic / logic
 
       ## Safe identifiers
+
+      ## Safe computed access
+
+      ## Safe destructuring
 
       ## Safe Math usage
 
@@ -266,6 +302,12 @@ describe("remark-mdx-remove-expressions", () => {
 
       ## Computed call on blocked global
 
+      ## Computed name escape
+
+      ## Destructuring escape
+
+      ## Reflection escape
+
       ***
 
       # Safe expressions
@@ -313,6 +355,20 @@ describe("remark-mdx-remove-expressions", () => {
       {items.length}
 
       {obj.process}
+
+      ## Safe computed access
+
+      {items[0]}
+
+      {user["name"]}
+
+      {user[\`name\`]}
+
+      ## Safe destructuring
+
+      {(({ a, b }) => a + b)(props)}
+
+      {(({ title: t }) => t)(props)}
 
       ## Safe Math usage
 
