@@ -115,6 +115,31 @@ My number is .
 
 Without **`remark-mdx-remove-expressions`**, all expressions will remain as it is.
 
+### Emptied parents
+
+If an expression is the only content of its parent, the parent is removed as well, so that no empty paragraph, heading or link is left behind.
+
++ `[{process.env.KEY}](https://example.com)` will produce nothing, the link is removed completely.
++ `[go {process.env.KEY}](https://example.com)` will produce the link with the text `go`.
+
+**A table cell is the exception.** It is kept as empty, so that the next cells don't shift to the left.
+
+```mdx
+| Name | Key               | City   |
+| ---- | ----------------- | ------ |
+| Ali  | {process.env.KEY} | Ankara |
+```
+
+will produce:
+
+```mdx
+| Name | Key | City   |
+| ---- | --- | ------ |
+| Ali  |     | Ankara |
+```
+
+This is for the markdown tables. A cell written as JSX, like `<td>{process.env.KEY}</td>`, is removed.
+
 ## Options
 
 The options are optional.

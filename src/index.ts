@@ -31,19 +31,27 @@ function isMdxJsxElement(node: Node): node is MdxJsxFlowElement | MdxJsxTextElem
 const RemarkMdxRemoveExpressions: Plugin<[MdxRemoveExpressionsOptions?], Root> = (options) => {
   const { includeJsxAttributes = true, onlyDangerousExpressions = false } = options || {};
 
+  const shouldRemove = (node: Node): boolean => {
+    // keep the emptied table cells, otherwise the next cells shift to the left
+    if (node.type === "tableCell") {
+      remove(node, shouldRemove);
+      return false;
+    }
+
+    if (!isMdxExpression(node)) return false;
+
+    // Remove everything mode
+    if (!onlyDangerousExpressions) return true;
+
+    // Remove only dangerous mode
+    const estree = node.data?.estree;
+    /* v8 ignore next -- @preserve */
+    if (!estree) return false;
+    return isDangerousExpression(estree);
+  };
+
   return (tree: Root): undefined => {
-    remove(tree, (node) => {
-      if (!isMdxExpression(node)) return false;
-
-      // Remove everything mode
-      if (!onlyDangerousExpressions) return true;
-
-      // Remove only dangerous mode
-      const estree = node.data?.estree;
-      /* v8 ignore next -- @preserve */
-      if (!estree) return false;
-      return isDangerousExpression(estree);
-    });
+    remove(tree, shouldRemove);
 
     if (!includeJsxAttributes) return;
 
