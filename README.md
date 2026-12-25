@@ -154,6 +154,26 @@ const options: MdxRemoveExpressionsOptions = {
 
 Now, only dangerous expressions will be removed while safe expressions are kept. If you would like to see some example dangerous and safe expressions you can have a look at the test file `dangerous.spec.ts` in this repository.
 
+## `isDangerousExpression`
+
+The check behind the option `onlyDangerousExpressions` is also exported as a function. It takes an [estree](https://github.com/estree/estree) node and returns a boolean.
+
+**`remark-mdx-remove-expressions`** removes the MDX expressions and the JSX attributes. It does not see an expression in a plain string, like the title of the link in `[text](/x "{process.env.KEY}")`, which is a text for MDX. If you use a plugin that turns such texts into code later, like [`recma-mdx-interpolate`](https://github.com/ipikuka/recma-mdx-interpolate), give the function to it:
+
+```javascript
+import remarkMdxRemoveExpressions, {
+  isDangerousExpression,
+} from "remark-mdx-remove-expressions";
+import recmaMdxInterpolate from "recma-mdx-interpolate"; // version 1.3.0+
+
+await compile(source, {
+  remarkPlugins: [[remarkMdxRemoveExpressions, { onlyDangerousExpressions: true }]],
+  recmaPlugins: [[recmaMdxInterpolate, { skipExpression: isDangerousExpression }]],
+});
+```
+
+It is a check of the known names and patterns in the syntax, not a sandbox.
+
 ## Syntax tree
 
 This plugin modifies the `mdast` (markdown abstract syntax tree).
